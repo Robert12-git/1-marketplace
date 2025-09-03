@@ -1,0 +1,114 @@
+Ciurea Robert-Mihai
+333CB
+Marketplace Tema1 ASC
+
+    Tema a constat in implementarea unui sistem multiple
+consumers multiple producers pentru un marketplace. In cadrul
+implementarii fiecare producer/consumer reprezinta un thread,
+pentru a putea simula a real life situation din cadrul unui
+marketplace. De asemenea, in cadrul aplicatiei sunt prezente
+logg-uri pentru a putea urmari in mod secvential fiecare proces
+ce are loc in cadrul rularii marketplace-ului. In plus, pentru
+partea de testare a functionalitatilor de baza am creat o
+clasa MarketPlaceTest in care se testeaza principalele procese
+din cadrul marketplace-ului pentru a verifica corectitudinea
+lor si pentru a anticipa eventuale modifcari in cod ce ar putea
+duce la aparitia de bug-uri in sistem.
+
+Marketplace:
+- pastreaza o evidenta a tuturor producatorilor, a tuturor produselor
+aferente unui producator, respectiv toate cosurile de cumparaturi
+ce se genereaza la un momentadat impreuna cu continutul lor
+- marketplace-ul are drept functionalitati principale:
+    1) register_producer
+    2) publish
+    3) new_cart
+    4) add_to_cart
+    5) remove_from_cart
+    6) place_order
+
+1) register_producer:
+    * se ocupa de inregistrarea unui producator nou, pentru generarea
+    id-ului am ales cea mai simpla varianta, si anume cea de a retine
+    in marketplace un index id_producer initializat cu 0 pe care il
+    incrementez la fiecare noua cerere de inregistrare de producator
+    * ulterior, in cadrul unui dictionar de producatori numit
+    producers_dictionary ocup un spatiu cu cheia fiind id-ul nou
+    generat unde initializez o lista goala ce va reprezenta lista de
+    produse a producatorului respectiv
+
+2) publish:
+    * pentru fiecare produs nou adaugat, marketplace-ul cauta in
+    dictionarul de producatori lista de producatori ceruta pentru a
+    adauga produsul nou adus de producator
+    * in cadrul acestui proces se verifica si daca coada de produse
+    nu este plina, caz in care daca este, atunci nu se intampla nimic
+    intrucat producatorul se afla in indisponibilitatea de a mai adauga
+    produs nou
+    * acest proces nefiind unul thread-safe, functionalitea aceasta este
+    bagata intr-un lock pentru a se garanta faptul ca nu sunt mai multi
+    producatori care incearca simultan sa adauge un produs in
+    marketplace
+
+3) new_cart:
+    * se ocupa de inregistrarea unui cos nou de cumparaturi, pentru generarea
+    id-ului am ales cea mai simpla varianta, si anume cea de a retine
+    in marketplace un index id_consumer initializat cu 0 pe care il
+    incrementez la fiecare noua cerere de inregistrare de cos de cumparaturi
+    * ulterior, in cadrul unui dictionar de cosuri de cumparaturi numit
+    carts_dictionary ocup un spatiu cu cheia fiind id-ul nou
+    generat unde initializez o lista goala ce va reprezenta lista de
+    produse a producatorului respectiv, undeva pentru fiecare produs retin
+    si id-ul producatorului care a adaugat acel produs
+
+4) add_to_cart:
+    * pentru fiecare produs nou ce se doreste a fi adaugat in cosul curent
+    de cumparaturi, se cauta produsul in colectia de produse a fiecarui
+    producator, si daca nu se gaseste se returneaza faptul ca nu exista
+    acel produs
+    * in cazul in care se gaseste produsul, acesta este eliminat de la
+    producatorul unde a fost gasit si se adauga in lista aferenta cosului
+    curent de cumparaturi
+    * dorindu-ne ca un singur consumator sa adauge un produs la un moment
+    de timp, intreaga functionalitate este implementata intr-un lock
+    astfel incat sa nu existe circumstanta ca mai multi producatori sa poata
+    adauga acelasi produs in cosul de cumparaturi
+
+5) remove_from_cart:
+    * in cadrul acestui proces incearca sa se elimine un produs din lista
+    de produse din cosul curent de cumparaturi
+    * prima data se verifica daca produsul curent exista in lista de
+    produse a cosului de cumparaturi, iar in caz negativ se opreste cererea
+    * in caz afiramtiv, acesta se extrage din cosul de cumparaturi si se
+    reintroduce in lista de produse a producatorului aferent acestui produs
+
+6) place_order:
+    * generam lista de produse din cadrul cosului de cumparaturi pe care
+    il intoarcem consumatorului
+
+Producer:
+- acesta va reprezenta un thread de producator al carui rol va fi acela de
+a produce constant produse
+- acesta va retine marketplace-ul in care va incarca produse, respcetiv
+timpul de asteptare pentru cazurile in care si-a atins numarul maxim de
+produse pe care le poate avea in stoc-ul marketplace-ului
+- in cadrul functiei run se inregistreaza producatorul in marketplace,
+dupa care pentru fiecare produs pe care il are de incarcat in magazin
+il incarca sau asteapta pana ce se elibereaza un loc astfel incat sa il
+incarce
+
+Consumer:
+- acesta va reprezenta un thread de consumator al carui rol va fi acela de
+a prelua produse din cadrul marketplace-ului si a le retine temporar
+intr-un cos de cumparaturi, procesul de retinere va fi efectuat de catre
+marketplace
+- acesta va retine marketplace-ul, respectiv timpul de asteptare pana a se
+executa o noua incercare de a adauga un produs in cosul de cumparaturi
+- in cadrul functiei run se inregistreaza consumatorul in cadrul
+marketplace-ului si ulterior pentru fiecare operatie pe care doreste sa o
+execute, se verifica daca este de add sau de remove si in functie de
+acestea se elimina un produs din cosul de cumparaturi in cazul remove sau
+se incearca adaugarea unui produs in cosul de cumparaturi
+- daca nu se reuseste adaugarea produsului in cosul de cumparaturi
+din motive ca nu ar fi acesta momentan disponibil, se asteapta o
+perioada de timp dupa care se reincearca procesul
